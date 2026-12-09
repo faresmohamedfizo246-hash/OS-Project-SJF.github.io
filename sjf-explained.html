@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>شرح مشروع SJF Preemptive بلغة C</title>
+<meta name="claude:search" content="صفحة تفاعلية بالعربي تشرح سطر سطر برنامج جدولة المعالج SJF Preemptive (SRTF) بلغة C لمادة أنظمة التشغيل، مع مثال محلول ورسم Gantt chart.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--tx:#1f2328;--mut:#6b7280;--ac:#0f766e;--acbg:#d9f0ec;--code:#f1efe8;--bd:#e2dfd5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181b;--card:#1e2327;--tx:#e8e6e1;--mut:#9aa1a9;--ac:#5eead4;--acbg:#16403c;--code:#14181b;--bd:#30363d}}
+:root[data-theme="dark"]{--bg:#15181b;--card:#1e2327;--tx:#e8e6e1;--mut:#9aa1a9;--ac:#5eead4;--acbg:#16403c;--code:#14181b;--bd:#30363d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.8}
+header{padding:22px 16px 8px;max-width:860px;margin:auto}
+h1{margin:0 0 6px;font-size:1.5rem}
+header p{margin:0;color:var(--mut)}
+nav{display:flex;flex-wrap:wrap;gap:8px;max-width:860px;margin:12px auto;padding:0 16px}
+nav button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:6px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+nav button.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+main{max-width:860px;margin:auto;padding:0 16px 40px}
+.intro{background:var(--acbg);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.bar{display:flex;gap:8px;margin-bottom:10px;align-items:center;color:var(--mut);font-size:.9rem}
+.bar button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:4px 12px;font:inherit;cursor:pointer}
+.row{background:var(--card);border:1px solid var(--bd);border-radius:10px;margin-bottom:8px;overflow:hidden;cursor:pointer}
+.row:hover{border-color:var(--ac)}
+pre{margin:0;padding:10px 14px;background:var(--code);direction:ltr;text-align:left;overflow-x:auto;font:.88rem/1.6 Consolas,Menlo,monospace}
+.ex{display:none;padding:10px 14px;border-top:2px solid var(--ac)}
+.row.open .ex{display:block}
+.hint{font-size:.8rem;color:var(--mut)}
+.pn{display:flex;justify-content:space-between;margin-top:18px}
+.pn button{background:var(--ac);color:var(--bg);border:0;border-radius:8px;padding:8px 18px;font:inherit;cursor:pointer}
+.pn button[disabled]{opacity:.35;cursor:default}
+html{scroll-behavior:smooth}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 16px;border-bottom:1px solid var(--bd);background:var(--card)}
+.top a{margin-inline-start:14px;color:var(--ac);text-decoration:none;font-size:.92rem}
+.hero{background:var(--ac);color:var(--bg);text-align:center;padding:44px 18px}
+.hero h1{font-size:1.7rem;max-width:700px;margin:0 auto 10px}
+.hero p{max-width:640px;margin:0 auto 18px;opacity:.92}
+.btn{display:inline-block;background:var(--bg);color:var(--ac);padding:9px 22px;border-radius:999px;text-decoration:none;font-weight:bold}
+.wrap{max-width:860px;margin:auto;padding:18px 16px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px}
+.tree{margin-top:12px;border-radius:10px}
+.tw{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;background:var(--card)}
+th,td{border:1px solid var(--bd);padding:6px 10px;text-align:center}
+th{background:var(--acbg)}
+td:first-child{text-align:start}
+.steps li{margin-bottom:8px}
+code{background:var(--code);padding:1px 6px;border-radius:5px;direction:ltr;unicode-bidi:embed}
+footer{text-align:center;color:var(--mut);padding:20px 16px 30px;border-top:1px solid var(--bd)}
+</style>
+</head>
+<body>
+<div class="top"><b>⏱️ مشروع SJF Preemptive</b><span><a href="#algo">الفكرة</a><a href="#run">التشغيل</a><a href="#code">شرح الكود</a></span></div>
+<section class="hero"><h1>افهم جدولة المعالج SJF Preemptive من الصفر</h1><p>برنامج بلغة C بمنيو في التيرمينال بيحسب جدولة العمليات بخوارزمية Shortest Job First، ويرسم Gantt chart ويحسب متوسط الانتظار. اتشرح هنا كل سطر فيه بكلام بسيط.</p><a class="btn" href="#code">ابدأ شرح الكود</a></section>
+<section class="wrap" id="algo"><h2>الخوارزمية بسهولة</h2><div class="cards"><div class="card"><b>1) كل ثانية</b><br>بنبص على العمليات اللي وصلت ولسه فيها وقت.</div><div class="card"><b>2) نختار الأقصر</b><br>اللي وقتها المتبقي أقل هي اللي تشتغل.</div><div class="card"><b>3) Preemptive</b><br>لو جت عملية أقصر من اللي شغالة، بتاخد مكانها فوراً.</div></div>
+<h2>مثال محلول (هو نفسه Example في البرنامج)</h2><div class="tw"><table><tr><th>العملية</th><th>AT</th><th>BT</th><th>CT</th><th>TAT</th><th>WT</th></tr><tr><td>P1</td><td>0</td><td>8</td><td>17</td><td>17</td><td>9</td></tr><tr><td>P2</td><td>1</td><td>4</td><td>5</td><td>4</td><td>0</td></tr><tr><td>P3</td><td>2</td><td>9</td><td>26</td><td>24</td><td>15</td></tr><tr><td>P4</td><td>3</td><td>5</td><td>10</td><td>7</td><td>2</td></tr></table></div><pre class="tree">Gantt:  | P1 | P2 | P4 | P1 | P3 |
+        0    1    5    10   17   26
+متوسط الانتظار = 6.50   متوسط الوقت الكلي = 13.00</pre></section>
+<section class="wrap" id="run"><h2>إزاي تشغّل المشروع؟</h2><ol class="steps"><li>احفظ الكود في ملف اسمه <code>sjf.c</code>.</li><li>اكتب في التيرمينال: <code>gcc sjf.c -o sjf</code></li><li>شغّله: <code>./sjf</code> (من غير sudo).</li><li>اختار 2 لتحميل المثال، وبعدين 3 لتشغيل الخوارزمية. والرقم 0 للخروج.</li></ol></section>
+<h2 class="wrap" id="code" style="margin-bottom:0">شرح الكود سطر سطر</h2>
+<p class="wrap hint" style="margin-top:0">كل سطر في الكود متشرح هنا (من غير الأسطر الفاضية). اختار قسم، واضغط على أي سطر عشان يظهرلك معناه، أو دوس «فتح الكل».</p>
+<nav id="nav"></nav>
+<main id="main"></main>
+<footer>مشروع أنظمة التشغيل: جدولة SJF Preemptive بلغة C</footer>
+<script>
+const r=String.raw;
+const S=[
+{t:"1. المكتبة والمتغيرات",d:"أول الملف: بنجيب المكتبة ونعرّف المتغيرات والمصفوفات اللي كل الدوال هتشتغل عليها.",l:[
+[r`#include <stdio.h>`,"بنجيب مكتبة stdio. فيها printf اللي بتطبع على الشاشة، وscanf اللي بتقرأ من الكيبورد. من غيرها البرنامج مش هيشتغل."],
+[r`// SJF Preemptive scheduling (Task 2)`,"تعليق: أي سطر بيبدأ بـ // الكمبيوتر بيتجاهله، ده مكتوب بس عشان نفهم الكود."],
+[r`int n = 0;                       // number of processes`,"n هو عدد العمليات. المتغير ده معمول برة أي دالة (عام)، فكل الدوال تشوفه. قيمته 0 لحد ما نكتب البيانات."],
+[r`int at[20], bt[20], rt[20];      // arrival, burst, remaining time`,"3 مصفوفات حجم كل واحدة 20: at وقت وصول العملية، bt وقت تنفيذها الكلي، rt الوقت المتبقي ليها. العملية الأولى P1 مكانها رقم 0."],
+[r`int ct[20], wt[20], tat[20];     // completion, waiting, turnaround`,"3 مصفوفات تانية للنتيجة: ct وقت انتهاء العملية، wt وقت انتظارها، tat الوقت من وصولها لحد انتهائها."],
+[r`int gantt[500];                  // which process runs in each second (-1 = idle)`,"مصفوفة حجمها 500، كل خانة فيها رقم العملية اللي اشتغلت في الثانية دي. -1 معناها مفيش حد اشتغل (المعالج فاضي)."],
+[r`int ready = 0;                   // 1 after the algorithm was run`,"ready علامة (flag): 0 يعني الخوارزمية لسه ما اتشغلتش، و1 بعد ما تتشغل. حطيتها كعلامة، ومش مستخدمة في حسابات تانية."]]},
+{t:"2. دالة إدخال العمليات",d:"الدالة دي بتسأل المستخدم عن عدد العمليات، وبعدين عن وقت وصول ووقت تنفيذ كل واحدة.",l:[
+[r`void enterProcesses()`,"تعريف دالة اسمها enterProcesses. void معناها مش بترجع قيمة. الأقواس () فاضية لأنها مش بتاخد مدخلات."],
+[r`{`,"بداية جسم الدالة، وكل اللي بعدها لحد القوس المقفول يتبع الدالة."],
+[r`    int i;`,"نعرّف متغير i عدّاد للحلقة. لازم يتعرّف قبل ما نستخدمه."],
+[r`    printf("Number of processes (max 20): ");`,"نطبع سؤال للمستخدم. الـ \\n مش هنا، فالمؤشر يفضل على نفس السطر وتكتب الرقم جنبه."],
+[r`    scanf("%d", &n);`,"نقرأ رقم ونخزنه في n. الـ %d يعني رقم صحيح، وعلامة & معناها خزّنه في عنوان n."],
+[r`    if (n < 1 || n > 20)`,"لو العدد أقل من 1 أو أكبر من 20 (|| معناها «أو»)، يبقى غلط، لأن المصفوفات حجمها 20."],
+[r`    {`,"بداية بلوك الـ if."],
+[r`        printf("Wrong number!\n");`,"نطبع رسالة خطأ. الـ \\n بتنزل سطر جديد."],
+[r`        n = 0;`,"نرجّع n لـ 0 عشان ما يفضلش رقم غلط مخزن."],
+[r`        return;`,"return يخرجنا من الدالة فوراً، وما بنكملش باقي الأسئلة."],
+[r`    }`,"نهاية بلوك الـ if."],
+[r`    for (i = 0; i < n; i++)`,"حلقة for: i يبدأ من 0 وتكرر طول ما i أقل من n، وi++ يزوده 1 كل مرة. يعني مرة لكل عملية."],
+[r`    {`,"بداية جسم الحلقة."],
+[r`        printf("P%d arrival time: ", i + 1);`,"نسأل عن وقت وصول العملية. بنطبع i+1 عشان العد يبدأ من P1 مش P0."],
+[r`        scanf("%d", &at[i]);`,"نقرأ وقت الوصول ونخزنه في at[i]، يعني خانة العملية دي."],
+[r`        printf("P%d burst time: ", i + 1);`,"نسأل عن وقت التنفيذ (burst time)."],
+[r`        scanf("%d", &bt[i]);`,"نقرأ وقت التنفيذ ونخزنه في bt[i]."],
+[r`    }`,"نهاية الحلقة، وبعدها بيرجع لأول الحلقة للعملية اللي بعدها."],
+[r`    ready = 0;`,"بما إننا دخلنا بيانات جديدة، نرجّع ready لـ 0."],
+[r`}`,"نهاية دالة enterProcesses."]]},
+{t:"3. دالة المثال الجاهز",d:"بتحط بيانات 4 عمليات جاهزة عشان تجرب بسرعة.",l:[
+[r`void loadExample()`,"دالة loadExample بتحط بيانات جاهزة عشان تجرب من غير ما تكتب كل مرة."],
+[r`{`,"بداية جسم الدالة."],
+[r`    n = 4;`,"نخلي عدد العمليات 4."],
+[r`    at[0] = 0; bt[0] = 8;`,"العملية P1: وصلت عند 0 ووقت تنفيذها 8. الفاصلة المنقوطة بتفصل بين الجملتين في نفس السطر."],
+[r`    at[1] = 1; bt[1] = 4;`,"العملية P2: وصلت عند 1 ووقت تنفيذها 4."],
+[r`    at[2] = 2; bt[2] = 9;`,"العملية P3: وصلت عند 2 ووقت تنفيذها 9."],
+[r`    at[3] = 3; bt[3] = 5;`,"العملية P4: وصلت عند 3 ووقت تنفيذها 5."],
+[r`    ready = 0;`,"نرجّع ready لـ 0 لأن البيانات اتغيرت."],
+[r`    printf("Example loaded (4 processes).\n");`,"نطبع رسالة تأكيد إن المثال اتحمل."],
+[r`}`,"نهاية دالة loadExample."]]},
+{t:"4. بداية runSJF",d:"بداية الدالة الأساسية: نتأكد إن فيه عمليات وننسخ وقت التنفيذ.",l:[
+[r`void runSJF()`,"دالة runSJF، وهي اللي فيها الخوارزمية كلها."],
+[r`{`,"بداية جسم الدالة."],
+[r`    int i, idx, time = 0, done = 0;`,"نعرّف 4 متغيرات: i عدّاد، idx رقم العملية المختارة، time الوقت الحالي (يبدأ 0)، done عدد العمليات اللي خلصت (يبدأ 0)."],
+[r`    if (n == 0)`,"لو n بصفر يعني المستخدم ما دخلش عمليات."],
+[r`    {`,"بداية بلوك الـ if."],
+[r`        printf("Please enter the processes first!\n");`,"نقوله يدخل العمليات الأول."],
+[r`        return;`,"نخرج من الدالة عشان ما نحسبش حاجة فاضية."],
+[r`    }`,"نهاية بلوك الـ if."],
+[r`    for (i = 0; i < n; i++)`,"حلقة بتلف على كل العمليات. جسمها السطر الجاي بس، فمفيش أقواس."],
+[r`        rt[i] = bt[i];`,"بننسخ وقت التنفيذ bt في rt. هنقلل rt وإحنا شغالين، وbt يفضل زي ما هو عشان نحتاجه في حساب الانتظار."]]},
+{t:"5. الحلقة الرئيسية للخوارزمية",d:"القلب: بنمشي ثانية ثانية، وفي كل ثانية نختار العملية الأقصر وقتاً متبقياً ونشغلها ثانية، ولو خلصت نحسب نتايجها.",l:[
+[r`    while (done < n && time < 500)`,"الحلقة الرئيسية: تكرر لحد ما كل العمليات تخلص (done < n). و&& معناها «و»، يعني كمان time لازم يفضل أقل من 500 حماية من تكرار لا نهائي."],
+[r`    {`,"بداية جسم الحلقة. كل لفة فيها = ثانية واحدة."],
+[r`        idx = -1;`,"في أول كل ثانية نفترض إن مفيش عملية مختارة، idx = -1."],
+[r`        // choose the process with the smallest remaining time`,"تعليق: الحلقة الجاية بتدور على العملية اللي وقتها المتبقي أقل."],
+[r`        for (i = 0; i < n; i++)`,"حلقة for بتفحص كل العمليات واحدة واحدة."],
+[r`        {`,"بداية جسم الحلقة."],
+[r`            if (at[i] <= time && rt[i] > 0)`,"العملية تنفع تشتغل لو وصلت (at[i] <= time) ولسه فيها وقت (rt[i] > 0)."],
+[r`            {`,"بداية بلوك الـ if."],
+[r`                if (idx == -1 || rt[i] < rt[idx])`,"لو لسه ما اخترناش حد (idx == -1) أو العملية دي وقتها المتبقي أقل من المختارة حالياً، نبدلها."],
+[r`                    idx = i;`,"نخلي idx يساوي رقم العملية دي. بكده في الآخر idx فيه العملية الأقصر."],
+[r`            }`,"نهاية بلوك الـ if."],
+[r`        }`,"نهاية الحلقة اللي بتدور على الأقصر."],
+[r`        if (idx == -1)           // nobody arrived yet`,"لو idx لسه -1 يعني مفيش عملية جاهزة في الثانية دي (لسه ما وصلتش)."],
+[r`        {`,"بداية بلوك الـ if."],
+[r`            gantt[time] = -1;`,"نسجل -1 في Gantt لثانية الانتظار دي، يعني المعالج idle."],
+[r`            time++;`,"نزود الوقت ثانية."],
+[r`            continue;`,"continue بتروح لأول الحلقة مباشرة وتسيب باقي السطور اللي تحت في اللفة دي."],
+[r`        }`,"نهاية بلوك الـ if."],
+[r`        rt[idx]--;               // run it for one second`,"نشغل العملية المختارة ثانية واحدة، فنقلل وقتها المتبقي بـ 1. (-- معناها اطرح 1). وهنا بنكون preemptive لأننا بنختار من الأول كل ثانية."],
+[r`        gantt[time] = idx;`,"نسجل في Gantt إن العملية idx اشتغلت في الثانية دي."],
+[r`        time++;`,"نزود الوقت ثانية."],
+[r`        if (rt[idx] == 0)        // process finished`,"لو الوقت المتبقي بقى 0 يبقى العملية خلصت."],
+[r`        {`,"بداية بلوك الـ if."],
+[r`            done++;`,"نزود عدّاد العمليات اللي خلصت بـ 1."],
+[r`            ct[idx] = time;`,"وقت الانتهاء = الوقت الحالي."],
+[r`            tat[idx] = ct[idx] - at[idx];`,"الوقت الكلي (turnaround) = وقت الانتهاء - وقت الوصول."],
+[r`            wt[idx] = tat[idx] - bt[idx];`,"وقت الانتظار = الوقت الكلي - وقت التنفيذ."],
+[r`        }`,"نهاية بلوك الـ if."],
+[r`    }`,"نهاية الحلقة الرئيسية. بعدها كل العمليات خلصت."],
+[r`    ready = 1;`,"نحط ready = 1 لأن الخوارزمية اتشغلت."]]},
+{t:"6. رسم Gantt (الصف الأول)",d:"بنطبع أسماء العمليات بالترتيب اللي اشتغلت بيه.",l:[
+[r`    // print gantt chart`,"تعليق: من هنا بنرسم الـ Gantt chart."],
+[r`    int start = 0;`,"start بداية الجزء الحالي من نفس العملية. بنبدأ من 0."],
+[r`    printf("\nGantt chart:\n");`,"نطبع عنوان الرسم. الـ \\n الأولى بتسيب سطر فاضي قبله."],
+[r`    for (i = 1; i <= time; i++)`,"نلف على الثواني من 1 لحد time. بنبدأ من 1 لأننا بنقارن الثانية الحالية بالسابقة."],
+[r`    {`,"بداية جسم الحلقة."],
+[r`        if (i == time || gantt[i] != gantt[start])`,"لو وصلنا لآخر ثانية (i == time) أو العملية اتغيرت عن بداية الجزء، يبقى الجزء اللي فات خلص ولازم نطبعه."],
+[r`        {`,"بداية بلوك الـ if."],
+[r`            if (gantt[start] == -1)`,"لو الجزء ده كان idle (-1)."],
+[r`                printf("| -- ");`,"نطبع «-- » بدل اسم عملية."],
+[r`            else`,"else يعني: لو مش idle."],
+[r`                printf("| P%d ", gantt[start] + 1);`,"نطبع رقم العملية. بنزود 1 عشان الخانة 0 تظهر P1."],
+[r`            start = i;`,"نبدأ جزء جديد من النقطة i."],
+[r`        }`,"نهاية بلوك الـ if."],
+[r`    }`,"نهاية الحلقة."],
+[r`    printf("|\n");`,"نطبع القفلة | في آخر الرسم وننزل سطر."]]},
+{t:"7. أوقات Gantt (الصف التاني)",d:"بنطبع الأرقام اللي تحت الرسم وهي أوقات التغيير.",l:[
+[r`    start = 0;`,"نرجّع start لـ 0 عشان نعيد نفس اللفة للأوقات."],
+[r`    printf("%-5d", 0);`,"نطبع وقت البداية 0. الـ %-5d بتحجز 5 خانات من الشمال عشان الأرقام تقف تحت الخطوط."],
+[r`    for (i = 1; i <= time; i++)`,"نلف على الثواني تاني بنفس الطريقة."],
+[r`    {`,"بداية جسم الحلقة."],
+[r`        if (i == time || gantt[i] != gantt[start])`,"نفس شرط تغيير العملية."],
+[r`        {`,"بداية بلوك الـ if."],
+[r`            printf("%-5d", i);`,"نطبع الوقت اللي حصل فيه التغيير."],
+[r`            start = i;`,"نبدأ جزء جديد."],
+[r`        }`,"نهاية بلوك الـ if."],
+[r`    }`,"نهاية الحلقة."],
+[r`    printf("\n");`,"ننزل سطر جديد."]]},
+{t:"8. الجدول والمتوسطات",d:"بنطبع جدول النتايج، ونحسب متوسط الانتظار ومتوسط الوقت الكلي.",l:[
+[r`    // print the table`,"تعليق: من هنا بنطبع الجدول."],
+[r`    int total_wt = 0, total_tat = 0;`,"متغيرين نجمع فيهم وقت الانتظار والوقت الكلي لكل العمليات، عشان نحسب المتوسط. بيبدأوا بصفر."],
+[r`    printf("\nProcess  AT  BT  CT  TAT  WT\n");`,"نطبع عناوين الأعمدة."],
+[r`    for (i = 0; i < n; i++)`,"نلف على كل العمليات."],
+[r`    {`,"بداية جسم الحلقة."],
+[r`        printf("P%-7d %-3d %-3d %-3d %-4d %d\n", i + 1, at[i], bt[i], ct[i], tat[i], wt[i]);`,"نطبع صف كامل للعملية: رقمها ووقت وصولها وتنفيذها وانتهائها والوقت الكلي والانتظار. الأرقام زي %-3d بتحجز مكان عشان الجدول يتظبط."],
+[r`        total_wt = total_wt + wt[i];`,"نجمع وقت انتظار العملية على المجموع."],
+[r`        total_tat = total_tat + tat[i];`,"نجمع الوقت الكلي على المجموع."],
+[r`    }`,"نهاية الحلقة."],
+[r`    printf("\nAverage waiting time    = %.2f\n", (float) total_wt / n);`,"نطبع متوسط الانتظار. (float) بتحوّل المجموع لرقم عشري قبل القسمة، وإلا القسمة تطلع صحيحة من غير كسور. و%.2f يعني رقمين بعد العلامة."],
+[r`    printf("Average turnaround time = %.2f\n", (float) total_tat / n);`,"نفس الحاجة لمتوسط الوقت الكلي."],
+[r`}`,"نهاية دالة runSJF."]]},
+{t:"9. الدالة الرئيسية main",d:"المنيو اللي بيتكرر، والـ switch اللي بيوزع على الدوال.",l:[
+[r`int main()`,"الدالة الرئيسية main، والبرنامج بيبدأ منها. int معناها إنها ترجع رقم."],
+[r`{`,"بداية جسم الدالة."],
+[r`    int choice;`,"choice بيخزن اختيار المستخدم من المنيو."],
+[r`    do`,"do بيبدأ حلقة do-while، بتنفذ اللي جواها مرة على الأقل. دي اللي بتخلي المنيو يرجع."],
+[r`    {`,"بداية جسم الحلقة."],
+[r`        printf("\n===== SJF Preemptive Scheduler =====\n");`,"نطبع عنوان المنيو."],
+[r`        printf("1. Enter processes\n");`,"الاختيار 1: إدخال العمليات."],
+[r`        printf("2. Load example\n");`,"الاختيار 2: تحميل المثال."],
+[r`        printf("3. Run SJF (preemptive)\n");`,"الاختيار 3: تشغيل الخوارزمية."],
+[r`        printf("0. Exit\n");`,"الاختيار 0: الخروج."],
+[r`        printf("Enter your choice: ");`,"نطلب من المستخدم يختار."],
+[r`        scanf("%d", &choice);`,"نقرأ الاختيار ونخزنه في choice."],
+[r`        switch (choice)`,"switch بيقارن choice بالحالات (case) اللي تحته."],
+[r`        {`,"بداية جسم الـ switch."],
+[r`            case 1: enterProcesses(); break;`,"لو الاختيار 1 نشغل enterProcesses. وbreak بتخرجنا من الـ switch عشان ما يكملش على الحالة اللي بعدها."],
+[r`            case 2: loadExample();    break;`,"لو 2 نشغل loadExample."],
+[r`            case 3: runSJF();         break;`,"لو 3 نشغل runSJF."],
+[r`            case 0: printf("Goodbye!\n"); break;`,"لو 0 نطبع وداعاً. والخروج الفعلي من الحلقة بيحصل في while."],
+[r`            default: printf("Wrong choice, try again.\n");`,"default بيتنفذ لو الرقم مش من الحالات دي، فنقول اختيار غلط."],
+[r`        }`,"نهاية الـ switch."],
+[r`    } while (choice != 0);`,"نهاية الحلقة. الشرط معناه: ارجع للمنيو تاني طول ما choice مش 0."],
+[r`    return 0;`,"نرجّع 0 معناها إن البرنامج خلص بنجاح."],
+[r`}`,"نهاية main ونهاية البرنامج."]]}
+];
+let cur=0;
+const nav=document.getElementById('nav'),main=document.getElementById('main');
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function go(i){
+  cur=i;
+  [...nav.children].forEach((b,k)=>b.classList.toggle('on',k===i));
+  const s=S[i];
+  main.innerHTML='<div class="intro">'+s.d+'</div><div class="bar"><span class="hint">اضغط على أي سطر لتشوف شرحه</span><button id="all">فتح الكل</button></div>'+
+  s.l.map(x=>'<div class="row"><pre>'+esc(x[0])+'</pre><div class="ex">'+x[1]+'</div></div>').join('')+
+  '<div class="pn"><button id="pv"'+(i==0?' disabled':'')+'>السابق</button><button id="nx"'+(i==S.length-1?' disabled':'')+'>التالي</button></div>';
+  main.querySelectorAll('.row').forEach(e=>e.onclick=()=>e.classList.toggle('open'));
+  let open=false;
+  document.getElementById('all').onclick=function(){open=!open;main.querySelectorAll('.row').forEach(e=>e.classList.toggle('open',open));this.textContent=open?'قفل الكل':'فتح الكل'};
+  document.getElementById('pv').onclick=()=>go(cur-1);
+  document.getElementById('nx').onclick=()=>go(cur+1);
+  window.scrollTo(0,0);
+}
+S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s.t;b.onclick=()=>go(i);nav.appendChild(b)});
+go(0);
+</script>
+</body>
+</html>
